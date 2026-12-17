@@ -1,0 +1,77 @@
+# Variante en GKE Autopilot. Reemplazar PROYECTO e IMAGEN antes de aplicar (ver GUIA-DESPLIEGUE.md).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: asistente
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: asistente
+  namespace: asistente
+  annotations:
+    iam.gke.io/gcp-service-account: asistente-ejecucion@PROYECTO.iam.gserviceaccount.com
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: asistente
+  namespace: asistente
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: asistente }
+  template:
+    metadata:
+      labels: { app: asistente }
+    spec:
+      serviceAccountName: asistente
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: api
+          image: IMAGEN
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: GOOGLE_CLOUD_PROJECT, value: PROYECTO }
+            - { name: GOOGLE_CLOUD_LOCATION, value: us-central1 }
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef: { name: asistente-api-key, key: valor }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /salud, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /salud, port: 8080 }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: asistente
+  namespace: asistente
+spec:
+  type: LoadBalancer
+  selector: { app: asistente }
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: asistente
+  namespace: asistente
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: asistente }
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

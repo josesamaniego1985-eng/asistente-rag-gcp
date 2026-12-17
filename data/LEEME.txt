@@ -1,0 +1,2 @@
+Documentos de ejemplo de una empresa ficticia ("Ejemplo S.A."), escritos para esta demostración.
+Reemplazalos por documentación real (sin datos personales) para otra demo.

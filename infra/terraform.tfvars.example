@@ -1,0 +1,5 @@
+proyecto       = "mi-proyecto-123456"
+region         = "us-central1"
+repo_github    = "usuario/asistente-rag-gcp"
+correo_alertas = "tu-correo@ejemplo.com"
+crear_gke      = false
